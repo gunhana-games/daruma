@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>だるまさんがころんだ 5時まで</title>
+<meta name="description" content="走るほど止まれない。鬼はフェイントをかけてくる。5時のチャイムまでに何人タッチできる？">
+<meta property="og:title" content="だるまさんがころんだ 5時まで">
+<meta property="og:description" content="走るほど止まれない。鬼はフェイントをかけてくる。5時までに何人タッチできる？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gunhana.com/daruma/">
+<meta property="og:image" content="https://gunhana.com/daruma/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="だるまさんがころんだ 5時まで">
+<meta name="twitter:description" content="走るほど止まれない。5時までに何人タッチできる？">
+<meta name="twitter:image" content="https://gunhana.com/daruma/ogp.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#9fd6ff">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd6ff; overscroll-behavior: none; }
+  body { font-family: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; color: #fff;
+         user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+  .out { text-shadow: 0 2px 0 #2b2238, 0 -1px 0 #2b2238, 2px 0 0 #2b2238, -2px 0 0 #2b2238, 0 4px 8px rgba(0,0,0,.3); }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #count { position: absolute; left: 14px; top: 12px; font-size: 16px; font-weight: 900; }
+  #count b { font-size: 34px; margin: 0 3px; }
+  #clock { position: absolute; right: 14px; top: 12px; font-size: 30px; font-weight: 900; }
+  #clock small { display: block; font-size: 12px; text-align: right; }
+  #clock.late { color: #ffb199; animation: blink .6s infinite; }
+  #bubble { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: #fff; color: #2b2238; border-radius: 22px; padding: 8px 18px;
+            font-size: clamp(24px, 6.4vw, 40px); font-weight: 900; white-space: nowrap; min-width: 1em; min-height: 1.3em; letter-spacing: .06em;
+            box-shadow: 0 4px 0 rgba(43,34,56,.35); opacity: 0; }
+  #bubble.watch { background: #e0452f; color: #fff; }
+  #bubble:after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -9px; border: 9px solid transparent; border-top-color: inherit; border-bottom: 0; }
+  #bubble { border-top-color: #fff; } #bubble.watch { border-top-color: #e0452f; }
+  #who { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-size: 14px; font-weight: 800; }
+  #shout { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(44px, 12vw, 84px); font-weight: 900; opacity: 0; }
+  #shout.show { animation: sh .9s ease-out forwards; }
+  @keyframes sh { 0% { opacity: 0; transform: scale(2.2) rotate(-4deg); } 12% { opacity: 1; transform: scale(1) rotate(-4deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-4deg); } }
+  #sub { position: absolute; left: 0; right: 0; top: 54%; text-align: center; font-size: 20px; font-weight: 900; opacity: 0; transition: opacity .25s; }
+  #gauge { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(300px, 70vw); }
+  #gbar { height: 16px; background: rgba(43,34,56,.55); border-radius: 9px; overflow: hidden; border: 2px solid #fff; }
+  #gbar i { display: block; height: 100%; width: 0; background: #ffcf33; }
+  #glabel { text-align: center; font-size: 17px; font-weight: 900; margin-bottom: 5px; height: 24px; }
+  #far { text-align: center; font-size: 14px; font-weight: 800; margin-top: 5px; }
+  #hint { position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; font-size: 18px; font-weight: 800; opacity: 0; transition: opacity .4s; line-height: 1.6; }
+  #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #fff; }
+  #fade { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #2b2238; transition: opacity .22s; }
+  #mute { position: fixed; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(43,34,56,.55);
+          color: #fff; font-size: 13px; font-weight: 800; font-family: inherit; z-index: 5; }
+  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box; }
+  #title h1 { font-size: clamp(34px, 8.4vw, 68px); margin: 0 0 4px; line-height: 1.1; font-weight: 900; }
+  #title h2 { font-size: clamp(20px, 5vw, 32px); margin: 0 0 14px; color: #ffcf33; font-weight: 900; }
+  #title p { font-size: clamp(16px, 3.4vw, 21px); font-weight: 800; margin: 5px 0; }
+  .yel { color: #ffe14d; } .red { color: #ff9a8a; }
+  .go { margin-top: 24px; font-size: clamp(20px, 4.4vw, 28px); font-weight: 900; animation: blink 1.1s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #result { display: none; justify-content: flex-end; padding-bottom: 4vh; }
+  #frame { position: fixed; inset: 0; border: 14px solid #fff; border-bottom-width: 0; box-sizing: border-box; pointer-events: none; display: none; }
+  #card { background: rgba(255,255,255,.97); color: #2b2238; border-radius: 22px; padding: 14px 20px 18px; width: min(460px, 92vw); box-sizing: border-box;
+          box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: up .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes up { from { transform: translateY(60px); opacity: 0; } }
+  #rTitle { font-size: clamp(24px, 6.4vw, 32px); font-weight: 900; color: #e0452f; line-height: 1.2; }
+  #rLine { font-size: 14px; font-weight: 700; color: #6a6078; margin: 4px 0 8px; }
+  #rNums { display: flex; justify-content: space-around; border-top: 2px dashed #ddd6e6; padding-top: 8px; }
+  #rNums div { font-size: 12px; font-weight: 800; color: #6a6078; } #rNums b { display: block; font-size: 30px; color: #2b2238; font-weight: 900; }
+  #rRank { margin-top: 6px; font-size: 16px; font-weight: 900; }
+  #rBest { font-size: 13px; font-weight: 800; color: #e0452f; min-height: 18px; }
+  .btns { display: flex; gap: 10px; margin-top: 8px; }
+  .btns button { flex: 1; font-family: inherit; font-size: 18px; font-weight: 900; border: 0; border-radius: 14px; padding: 13px 4px; cursor: pointer; }
+  #again { background: #ffcf33; color: #2b2238; box-shadow: 0 4px 0 #c99a00; }
+  #share { background: #2b2238; color: #fff; box-shadow: 0 4px 0 #000; flex: .7; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="count" class="out">タッチ<b id="cnum">0</b>人</div>
+  <div id="clock" class="out"><span id="ctime">16:00</span><small>5時まで</small></div>
+  <div id="who" class="out"></div>
+  <div id="bubble"></div>
+  <div id="shout" class="out"></div>
+  <div id="sub" class="out"></div>
+  <div id="hint" class="out"><span class="yel">長押し</span>で走る・はなすと止まる<br>鬼がふり向いた時に <span class="red">動いていたらアウト</span></div>
+  <div id="gauge"><div id="glabel" class="out"></div><div id="gbar"><i></i></div><div id="far" class="out"></div></div>
+</div>
+<div id="flash"></div><div id="fade"></div><div id="frame"></div>
+<div id="title" class="panel out">
+  <h1>だるまさんが<br>ころんだ</h1>
+  <h2>― 5時まで ―</h2>
+  <p><span class="yel">長押し</span>で走る・はなすと止まる</p>
+  <p>走るほど <span class="red">急には止まれない</span></p>
+  <p>5時のチャイムまでに 何人タッチできる？</p>
+  <div class="go">クリック / タップ ではじめる</div>
+</div>
+<div id="result" class="panel">
+  <div id="card">
+    <div id="rTitle"></div>
+    <div id="rLine"></div>
+    <div id="rNums"><div>タッチ<b id="rN">0</b></div><div>時刻<b id="rClock">16:00</b></div><div>走った距離<b id="rRun">0m</b></div></div>
+    <div id="rRank"></div>
+    <div id="rBest"></div>
+    <div class="btns"><button id="again">もう一回</button><button id="share">X でシェア</button></div>
+  </div>
+</div>
+<button id="mute">音 ON</button>
+
+<script src="three.min.js"></script>
+<script src="scenes.js?v=20261205"></script>
+<script>
+'use strict';
+// ============================================================
+//  だるまさんがころんだ 本体
+//  数値・鬼・かけ声のデータは scenes.js。ここは仕組み。
+// ============================================================
+const C = CFG;
+// 保存が使えないブラウザでも止まらないようにする
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// 結果カードの上をさわっても、やり直しにならないようにする
+const inCard = (e) => !!(e.target && e.target.closest && e.target.closest('#card'));
+const $ = (id) => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const chance = (p) => Math.random() < p;
+const CHANT_HEAD = ['だ', 'る', 'ま', 'さ', 'ん', 'が'];
+
+// ---------- 描画の準備 ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { document.body.innerHTML = '<p style="color:#223;font-size:18px;padding:30px;text-align:center">このブラウザでは3Dを動かせませんでした。<br>別のブラウザで開いてみてください。</p>'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd6ff);
+scene.fog = new THREE.Fog(0x9fd6ff, 40, 130);
+const camera = new THREE.PerspectiveCamera(66, 1, 0.05, 400); scene.add(camera);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcdb89a, 1.15); scene.add(hemi);
+const sunL = new THREE.DirectionalLight(0xfff1d6, 0.75); sunL.position.set(-5, 8, 4); scene.add(sunL);
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+function fovFix(f) { const a = camera.aspect; if (a >= 1) return f; const k = Math.min(1.35, 1 + (1 - a) * 0.6); return Math.min(100, 2 * Math.atan(Math.tan(f * Math.PI / 360) * k) * 180 / Math.PI); }
+
+// ---------- 形を作る道具 ----------
+const mats = {};
+function M(c, basic) { const k = c + (basic ? 'b' : ''); return mats[k] || (mats[k] = basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); }
+const G = { box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 18, 12), cyl: new THREE.CylinderGeometry(1, 1, 1, 14), disc: new THREE.CircleGeometry(1, 24) };
+function add(p, geo, c, x, y, z, sx, sy, sz, basic) { const m = new THREE.Mesh(geo, typeof c === 'number' ? M(c, basic) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; }
+const box = (p, c, x, y, z, w, h, d, b) => add(p, G.box, c, x, y, z, w, h, d, b);
+const sph = (p, c, x, y, z, r, b) => add(p, G.sph, c, x, y, z, r, r, r, b);
+const cyl = (p, c, x, y, z, r, h) => add(p, G.cyl, c, x, y, z, r, h, r);
+const SKIN = 0xf4cfa6;
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x3a2a1a, transparent: true, opacity: 0.25, depthWrite: false });
+
+// 子ども。手足が動かせる。正面は +z
+function makeKid(o) {
+  const g = new THREE.Group(), hip = new THREE.Group(); hip.position.y = 0.58; g.add(hip);
+  box(hip, o.shirt, 0, 0.24, 0, 0.34, 0.44, 0.22);
+  const head = new THREE.Group(); head.position.y = 0.63; hip.add(head);
+  sph(head, SKIN, 0, 0, 0, 0.18);
+  sph(head, o.hair || 0x2a1d14, 0, 0.05, -0.04, 1).scale.set(0.19, 0.165, 0.18);
+  if (o.long) box(head, o.hair || 0x2a1d14, 0, -0.08, -0.13, 0.3, 0.3, 0.08);
+  const eL = sph(head, 0x222222, -0.07, 0.0, 0.165, 0.026, true), eR = sph(head, 0x222222, 0.07, 0.0, 0.165, 0.026, true);
+  const mouth = box(head, 0x8a2c2c, 0, -0.09, 0.165, 0.07, 0.02, 0.02, true);
+  const limb = (px, py, col, len, w) => { const p = new THREE.Group(); p.position.set(px, py, 0); hip.add(p); box(p, col, 0, -len / 2, 0, w, len, w + 0.01); return p; };
+  const armL = limb(-0.23, 0.43, o.shirt, 0.34, 0.1), armR = limb(0.23, 0.43, o.shirt, 0.34, 0.1);
+  sph(armL, SKIN, 0, -0.38, 0, 0.06); sph(armR, SKIN, 0, -0.38, 0, 0.06);
+  const legL = limb(-0.09, 0.02, o.pants || 0x34425e, 0.5, 0.12), legR = limb(0.09, 0.02, o.pants || 0x34425e, 0.5, 0.12);
+  box(legL, 0xffffff, 0, -0.54, 0.04, 0.13, 0.08, 0.21); box(legR, 0xffffff, 0, -0.54, 0.04, 0.13, 0.08, 0.21);
+  const sh = add(g, G.disc, shadowMat, 0, 0.02, 0, 0.32, 0.32, 1); sh.rotation.x = -Math.PI / 2;
+  scene.add(g);
+  return { g, hip, head, armL, armR, legL, legR, mouth, eL, eR };
+}
+function resetPose(k) { for (const p of [k.armL, k.armR, k.legL, k.legR, k.head]) p.rotation.set(0, 0, 0); k.hip.rotation.set(0, 0, 0); k.hip.position.y = 0.58; k.mouth.scale.set(0.07, 0.02, 0.02); k.eL.scale.setScalar(0.026); k.eR.scale.setScalar(0.026); }
+function runPose(k, ph, amt, lean) {
+  const s = Math.sin(ph) * amt;
+  k.legL.rotation.x = s; k.legR.rotation.x = -s; k.armL.rotation.x = -s * 0.9; k.armR.rotation.x = s * 0.9;
+  k.hip.rotation.x = lean; k.hip.position.y = 0.58 + Math.abs(Math.cos(ph)) * 0.05 * amt;
+}
+function shock(k) { k.mouth.scale.set(0.08, 0.09, 0.02); k.eL.scale.setScalar(0.04); k.eR.scale.setScalar(0.04); }
+// つかまった瞬間のポーズ（大げさに）
+const POSES = {
+  dash(k) { resetPose(k); k.legL.rotation.x = -1.35; k.legR.rotation.x = 1.25; k.armL.rotation.x = 1.5; k.armR.rotation.x = -1.6; k.hip.rotation.x = 0.5; k.hip.position.y = 0.68; k.head.rotation.x = -0.4; shock(k); },
+  brake(k) { resetPose(k); k.legL.rotation.x = -1.2; k.legR.rotation.x = 0.35; k.armL.rotation.z = -2.5; k.armR.rotation.z = 2.1; k.armR.rotation.x = -0.5; k.hip.rotation.x = -0.42; k.hip.rotation.z = 0.12; k.head.rotation.x = 0.3; shock(k); },
+  peek(k) { resetPose(k); k.legL.rotation.x = -0.9; k.legR.rotation.x = 0.2; k.armL.rotation.x = 0.7; k.armR.rotation.x = -0.9; k.armR.rotation.z = 0.5; k.hip.rotation.x = 0.22; k.head.rotation.z = 0.25; shock(k); },
+  gaman(k) { resetPose(k); k.legR.rotation.x = -0.6; k.armL.rotation.z = -0.9; k.armR.rotation.z = 0.9; k.hip.rotation.x = 0.1; k.hip.rotation.z = -0.15; k.head.rotation.z = -0.2; shock(k); },
+  wave(k) { resetPose(k); k.armR.rotation.z = 2.7; k.armL.rotation.z = -0.3; k.head.rotation.z = 0.12; k.mouth.scale.set(0.1, 0.05, 0.02); },
+};
+// 同級生が止まる時の変なポーズ
+const FPOSES = {
+  flamingo(k) { resetPose(k); k.legR.rotation.x = -1.5; k.armL.rotation.z = -1.5; k.armR.rotation.z = 1.5; k.hip.rotation.z = 0.12; k.head.rotation.z = -0.2; },
+  hikouki(k) { resetPose(k); k.hip.rotation.x = 0.95; k.legL.rotation.x = -0.95; k.armL.rotation.z = -1.5; k.armR.rotation.z = 1.5; k.head.rotation.x = -0.6; },
+  ebizori(k) { resetPose(k); k.hip.rotation.x = -0.6; k.legL.rotation.x = 0.6; k.legR.rotation.x = 0.6; k.armL.rotation.x = -2.9; k.armR.rotation.x = -2.9; k.head.rotation.x = -0.3; },
+  ganimata(k) { resetPose(k); k.hip.position.y = 0.5; k.legL.rotation.z = -0.65; k.legR.rotation.z = 0.65; k.armL.rotation.z = -2.4; k.armR.rotation.z = 2.4; k.mouth.scale.set(0.1, 0.05, 0.02); },
+};
+
+// ---------- 公園 ----------
+(function () {
+  const g = scene;
+  const gr = add(g, new THREE.PlaneGeometry(1, 1), 0xdcbf8f, 0, 0, 10, 26, 80, 1); gr.rotation.x = -Math.PI / 2;
+  const grass = add(g, new THREE.PlaneGeometry(1, 1), 0x8fc46a, 0, -0.01, 10, 300, 300, 1); grass.rotation.x = -Math.PI / 2;
+  box(g, 0xffffff, 0, 0.005, 0, 3.4, 0.01, 0.1, true);
+  // 鬼の木
+  cyl(g, 0x7a5533, 0, 2.4, -1.1, 0.55, 4.8); sph(g, 0x4f9a4a, 0, 6.2, -1.1, 3.4); sph(g, 0x5fae58, 2.2, 5.2, -0.6, 2.1); sph(g, 0x468c44, -2.3, 5.5, -1.6, 2.3);
+  // フェンスと家なみ
+  for (let x = -13; x <= 13; x += 1.3) box(g, 0x8fa39a, x, 0.6, -9, 0.07, 1.2, 0.07);
+  box(g, 0x8fa39a, 0, 1.15, -9, 26.4, 0.07, 0.07); box(g, 0x8fa39a, 0, 0.5, -9, 26.4, 0.07, 0.07);
+  const hc = [0xf2e3c6, 0xe9d2c0, 0xd9e2ea, 0xf0ead8, 0xe6d6b8];
+  for (let i = 0; i < 9; i++) { const x = -34 + i * 8.6, h = rnd(4.5, 7.5); box(g, hc[i % 5], x, h / 2, -22 - (i % 2) * 3, 7, h, 6); box(g, [0xa8523c, 0x5f6f8a, 0x7a5a48][i % 3], x, h + 0.4, -22 - (i % 2) * 3, 7.8, 0.8, 6.8);
+    box(g, 0xffe38a, x - 1.5, h * 0.55, -18.95 - (i % 2) * 3, 1.2, 1.0, 0.05, true); box(g, 0xffe38a, x + 1.5, h * 0.55, -18.95 - (i % 2) * 3, 1.2, 1.0, 0.05, true); }
+  for (const x of [-16, 15]) { cyl(g, 0x6b6b70, x, 4.5, -12, 0.12, 9); box(g, 0x6b6b70, x, 8.2, -12, 2.2, 0.1, 0.1); }
+  // すべり台・ブランコ・ベンチ・木
+  box(g, 0x4a90d9, -9.5, 1.0, 9, 1.0, 0.1, 3.6).rotation.x = 0.5; box(g, 0xe8843a, -9.5, 1.0, 6.4, 1.1, 2.0, 0.1); box(g, 0xe8843a, -9.5, 1.95, 6.9, 1.2, 0.1, 1.1);
+  for (const sx of [-1.6, 1.6]) { box(g, 0xd9534f, 9.5 + sx, 1.3, 13, 0.1, 2.6, 0.1); }
+  box(g, 0xd9534f, 9.5, 2.6, 13, 3.4, 0.1, 0.1);
+  for (const sx of [-0.7, 0.7]) { box(g, 0x555555, 9.5 + sx, 1.7, 13, 0.02, 1.7, 0.02); box(g, 0xffcf33, 9.5 + sx, 0.8, 13, 0.5, 0.05, 0.3); }
+  for (const s of [-1, 1]) { box(g, 0x9a6b3d, s * 8.2, 0.42, 22, 0.5, 0.08, 2.0); box(g, 0x9a6b3d, s * 8.45, 0.8, 22, 0.08, 0.5, 2.0); }
+  for (const [x, z] of [[-12, 20], [12.5, 3], [-13, -2], [13, 26], [-12, 33]]) { cyl(g, 0x7a5533, x, 1.3, z, 0.25, 2.6); sph(g, 0x57a550, x, 3.6, z, 1.9); }
+})();
+const sunBall = add(scene, G.sph, new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }), -45, 40, -150, 7, 7, 7);
+const SKYS = [[0, 0x9fd6ff], [0.45, 0xcfe6f2], [0.72, 0xffd09a], [0.9, 0xff9a6b], [1, 0x8a6a9a]].map(([t, c]) => [t, new THREE.Color(c)]);
+const tc = new THREE.Color();
+function setSky(f) {
+  let a = SKYS[0], b = SKYS[SKYS.length - 1];
+  for (let i = 0; i < SKYS.length - 1; i++) if (f >= SKYS[i][0] && f <= SKYS[i + 1][0]) { a = SKYS[i]; b = SKYS[i + 1]; }
+  tc.copy(a[1]).lerp(b[1], (f - a[0]) / Math.max(0.001, b[0] - a[0]));
+  scene.background.copy(tc); scene.fog.color.copy(tc);
+  hemi.intensity = 1.15 - f * 0.4; sunL.color.setRGB(1, 0.95 - f * 0.3, 0.84 - f * 0.5); sunL.position.set(-5, 8 - f * 6, 4 - f * 9);
+  sunBall.position.y = 40 - f * 34; sunBall.material.color.setRGB(1, 0.95 - f * 0.4, 0.7 - f * 0.5);
+}
+
+// ---------- 登場人物 ----------
+let oniKid = null;
+const friends = FRIENDS.map((f, i) => ({ f, kid: makeKid({ shirt: f.shirt, hair: [0x2a1d14, 0x4a3120, 0x1a1a22, 0x3b2a1a][i], long: i % 2 === 1, pants: [0x34425e, 0xb03a5a, 0x4a5a3a, 0x7a4ab0][i] }) }));
+const meKid = makeKid({ shirt: 0xffcf33, pants: 0x2f5fb0 });
+meKid.g.visible = false; meKid.g.rotation.y = Math.PI;
+// 自分の腕（走っている感じを出す）
+const hands = [-1, 1].map((s) => { const g = new THREE.Group(); camera.add(g); box(g, 0xffcf33, 0, 0, 0.08, 0.07, 0.07, 0.2); sph(g, SKIN, 0, 0, -0.06, 0.045); g.userData.s = s; return g; });
+
+// ---------- ゲームの状態 ----------
+const S = { state: 'title' };
+const me = { dist: C.startDist, v: 0, ph: 0, run: 0, wasStill: false };
+const oni = { st: 'idle', t: 0, i: 0, delays: [], rot: Math.PI, peek: false, willPeek: false, twitch: 0, twitchAt: -1, jump: 0 };
+const input = { hold: false, bot: false };
+let freeze = 0, shake = 0, flashA = 0, tG = 0, fovT = 50, beatT = 0, hintOn = false;
+let best = +(store.get('daruma-best') || 0);
+
+const LV = () => LEVELS[Math.min(S.level, LEVELS.length - 1)];
+function newOni() {
+  if (oniKid) scene.remove(oniKid.g);
+  const o = ONIS[S.level % ONIS.length]; S.oniName = o.name;
+  oniKid = makeKid({ shirt: o.shirt, long: S.level % 2 === 1, hair: 0x2a1d14 });
+  oniKid.g.position.set(0, 0, -0.25); oniKid.g.scale.setScalar(1.4); oni.rot = Math.PI; oni.peek = false; oni.jump = 0; oni.twitch = 0;
+  $('who').textContent = `${S.level + 1}人目の鬼：${o.name}`;
+}
+// かけ声を組み立てる。「だるまさんが」＋言い終わり（長さはいろいろ）。言い方の10個の間を、文字数に合わせて割りふる
+function setChant(pat, end) {
+  const d = PATTERNS[pat](), n = end.length;
+  oni.words = CHANT_HEAD.concat(Array.from(end)); oni.n = oni.words.length;
+  oni.map = oni.words.map((_, i) => { const j = i - 6; return j < 0 ? i : j === n - 1 ? 9 : j === 0 ? 6 : 7 + (j - 1 >= (n - 2) / 2 ? 1 : 0); });
+  oni.delays = oni.map.map((m) => d[m]);
+}
+function startChant(extra) {
+  const L = LV(); oni.end = chance(L.silly || 0) ? pick(ENDINGS.filter((e) => (e.min || 0) <= S.level)) : null;
+  setChant(pick(L.pats), oni.end ? oni.end.t : 'ころんだ'); oni.i = 0; oni.t = oni.delays[0] + C.breath + (extra || 0); oni.st = 'chant'; oni.peek = false; oni.peekN = 0; oni.faked = false; oni.clr = false;
+  oni.twitchAt = chance(L.twitch) ? 2 + Math.floor(Math.random() * 5) : -1;
+  setBubble('', false);
+  for (const fr of friends) if (fr.on) { fr.late = chance(0.05 + S.level * 0.035 + (oni.n < 9 ? 0.2 : 0)); fr.tripAt = -1; fr.stopAt = fr.late ? 99 : 4 + Math.floor(Math.random() * 4); fr.delay = rnd(0.1, 0.9); fr.sp = rnd(C.friendSp[0], C.friendSp[1]); }
+  // たまに、同級生が本当にころぶ
+  const run = friends.filter((fr) => fr.on && !fr.down && fr.z > 6);
+  if (S.level >= C.friendFrom && run.length && chance(C.friendTrip)) pick(run).tripAt = 1 + Math.floor(Math.random() * 3);
+}
+function newRound(first) {
+  me.dist = Math.min(C.distMax, C.startDist + S.level * C.distPerRound); me.v = 0; me.wasStill = true;
+  newOni();
+  for (const fr of friends) { fr.on = true; fr.out = undefined; fr.down = false; fr.posed = false; fr.sneezeT = 0; fr.tripAt = -1; fr.z = me.dist - rnd(1.5, 4.5); fr.x = fr.f.x; fr.v = 0; fr.ph = rnd(0, 6); fr.kid.g.position.set(fr.x, 0, fr.z); fr.kid.g.rotation.y = Math.PI; resetPose(fr.kid); }
+  S.warned = false;
+  startChant(0.3);
+}
+function start() {
+  if (S.state === 'play') return;
+  Object.assign(S, { state: 'play', level: 0, touches: 0, time: C.dayLen, run: 0, t: 0, catchKey: '', resT: 0 });
+  meKid.g.visible = false; hands.forEach((h) => (h.visible = true));
+  $('title').style.display = 'none'; $('result').style.display = 'none'; $('frame').style.display = 'none'; $('hud').style.display = 'block';
+  $('cnum').textContent = 0; $('hint').style.opacity = 1; hintOn = true; $('clock').classList.remove('late');
+  park.reset(); newRound(true); audioInit(); sfx.go();
+}
+function setBubble(t, watch) { const b = $('bubble'); b.textContent = t; b.style.opacity = t ? 1 : 0; b.classList.toggle('watch', !!watch); }
+function shout(t, color) { const s = $('shout'); s.textContent = t; s.style.color = color || '#fff'; s.classList.remove('show'); void s.offsetWidth; s.classList.add('show'); }
+let subTimer = 0;
+function sub(t, dur) { const s = $('sub'); s.textContent = t; s.style.opacity = 1; subTimer = dur || 1.4; }
+
+function caught(key) {
+  S.endTxt = oni.end && (key === 'dash' || key === 'brake') ? oni.end.t : '';
+  S.state = 'caught'; S.catchKey = key; S.cT = 0; freeze = 0.16; shake = 0.7; flashA = 0.5; fovT = me.dist > 9 ? 24 : me.dist > 4.5 ? 36 : 52;
+  shout('うごいた！', '#ff6a55'); sfx.caught(); setBubble('みーつけた', true);
+  resetPose(oniKid); oniKid.armR.rotation.x = -1.57; oniKid.mouth.scale.set(0.11, 0.05, 0.02);
+}
+function touch() {
+  S.state = 'clear'; S.cT = 0; S.touches++; S.time = Math.min(C.dayLen, S.time + C.touchBonus); freeze = 0.1; shake = 0.5; flashA = 0.7;
+  $('cnum').textContent = S.touches; shout('タッチ！', '#ffe14d'); sub(`+${C.touchBonus}分 もどった`, 1.0); sfx.touch(); setBubble('わっ！', false);
+  oni.jump = 1; resetPose(oniKid); oniKid.armL.rotation.z = -2.6; oniKid.armR.rotation.z = 2.6; shock(oniKid); oni.rot = 0;
+  for (const fr of friends) if (fr.on) { POSES.wave(fr.kid); }
+}
+// 同級生が先に鬼にタッチした。次の鬼へ進むが、人数は増えず、時間ももどらない
+function stolen(fr) {
+  S.state = 'clear'; S.cT = 0; freeze = 0.1; shake = 0.3;
+  shout('先をこされた！', '#9fd0ff'); sub(`${fr.f.name}が 先にタッチ`, 1.0); sfx.stolen(); setBubble('わっ！', false);
+  oni.jump = 1; resetPose(oniKid); oniKid.armL.rotation.z = -2.6; oniKid.armR.rotation.z = 2.6; shock(oniKid); oni.rot = 0;
+  for (const o of friends) if (o.on) { POSES.wave(o.kid); }
+  resetPose(fr.kid); fr.kid.armR.rotation.x = -1.57; fr.kid.mouth.scale.set(0.1, 0.05, 0.02);
+}
+function sunset() {
+  S.state = 'sunset'; S.cT = 0; shout('5時！', '#ffb199'); sfx.chime(); setBubble('', false);
+}
+
+// 鬼の動き
+function updateOni(dt) {
+  const L = LV();
+  if (oni.st === 'chant') {
+    oni.t -= dt;
+    while (oni.t <= 0 && oni.st === 'chant') {
+      if (oni.clr) { oni.clr = false; setBubble('', false); }
+      const ch = oni.words[oni.i], last = oni.i === oni.n - 1; setBubble($('bubble').textContent + ch + (last ? '！' : ''), false); sfx.chant(oni.map[oni.i]);
+      if (last && oni.end && oni.end.sfx) sfx[oni.end.sfx]();
+      if (oni.i === oni.twitchAt) { oni.twitch = 0.32; sfx.twitch(); }
+      oni.i++;
+      if (oni.i >= oni.n) {
+        if (!oni.faked && chance(L.fake || 0)) {
+          // 言い終わったのに、ふり向かない。早口でもう一回（止まった人が損をする）
+          oni.faked = true; oni.clr = true; setBubble('…なーんてね', false); sfx.twitch(); oni.twitch = 0.32;
+          oni.end = null; setChant(pick(['fast', 'ultra', 'quick']), 'ころんだ'); oni.i = 0; oni.t = 0.5 + oni.delays[0]; oni.twitchAt = -1;
+          for (const fr of friends) if (fr.on) { fr.stopAt = 4 + Math.floor(Math.random() * 4); fr.delay = rnd(0.2, 0.7); }
+        } else { oni.st = 'turn'; oni.t = oni.turnLen = L.turn || C.turnTime; sfx.turn(); }
+      } else oni.t += oni.delays[oni.i];
+    }
+  } else if (oni.st === 'turn') {
+    oni.t -= dt; oni.rot = Math.PI * clamp(oni.t / oni.turnLen, 0, 1);
+    if (oni.t <= 0) { oni.rot = 0; oni.st = 'watch'; oni.t = oni.peek ? 0.85 : rnd(L.watch[0], L.watch[1]); setBubble('じーーっ', true); beatT = 0; judgeFriends();
+      oni.gag = !oni.peek && chance(L.gag || 0) ? pick(GAGS) : null; oni.gagT = 0; oni.sneezed = false;
+      if (oni.gag) { oni.t += C.gagExtra; oni.watchLen = oni.t; setBubble(oni.gag.say, true); sfx.gag(); }
+      if (me.v > C.still) { caught(oni.peek ? 'peek' : (input.hold && me.v > 3.5 ? 'dash' : 'brake')); return; }
+      me.wasStill = true; if (hintOn) { hintOn = false; $('hint').style.opacity = 0; } }
+  } else if (oni.st === 'watch') {
+    if (me.v > C.still) { caught('gaman'); return; }
+    oni.t -= dt; if (oni.t <= 0) { oni.willPeek = oni.peekN < (L.peek2 ? 2 : 1) && chance(oni.peekN ? L.peek2 : L.peek); oni.st = 'back'; oni.t = oni.backLen = oni.willPeek ? 0.34 : 0.26; setBubble('', false); endWatch(); }
+  } else if (oni.st === 'back') {
+    oni.t -= dt; oni.rot = Math.PI * (1 - clamp(oni.t / oni.backLen, 0, 1));
+    if (oni.t <= 0) { oni.rot = Math.PI; if (oni.willPeek) { oni.st = 'gap'; oni.t = rnd(0.3, 0.6); for (const fr of friends) if (fr.on) { fr.delay = rnd(0.05, 0.9); fr.stopAt = 99; fr.sp = rnd(C.friendSp[0], C.friendSp[1]); } } else startChant(); }
+  } else if (oni.st === 'gap') {
+    oni.t -= dt; if (oni.t <= 0) { oni.peek = true; oni.peekN++; oni.st = 'turn'; oni.t = oni.turnLen = C.peekTurn; sfx.turn(); }
+  }
+  if (oni.twitch > 0) oni.twitch -= dt;
+}
+function judgeFriends() {
+  let called = false;
+  for (const fr of friends) if (fr.on && (fr.v > 0.4 || fr.down)) {
+    fr.on = false; fr.out = 0; if (!fr.down) POSES[pick(['dash', 'brake', 'peek'])](fr.kid);
+    if (!called) { called = true; sub(fr.down ? `${fr.f.name}、ころんだ！` : `${fr.f.name}、うごいた！`, 1.5); sfx.friend(); }
+    fr.down = false;
+  }
+  // 残った子は、たまに変なポーズで止まる。たまに、くしゃみが出てしまう
+  if (S.level < C.friendFrom || oni.peek) return;
+  const ok = friends.filter((fr) => fr.on);
+  for (const fr of ok) if (chance(C.friendPose)) { fr.v = 0; fr.posed = true; FPOSES[pick(Object.keys(FPOSES))](fr.kid); }
+  if (ok.length && chance(C.friendSneeze)) pick(ok).sneezeT = rnd(0.35, 0.7);
+}
+// 鬼が前を向いた：ふざけたポーズを元にもどす
+function endWatch() {
+  if (oni.gag) { oni.gag = null; resetPose(oniKid); }
+  for (const fr of friends) { fr.sneezeT = 0; if (fr.on && fr.posed) { fr.posed = false; resetPose(fr.kid); } }
+}
+// 鬼のおふざけ（にらむかわりに笑わせに来る）。遠くからでも分かるよう大げさに
+function gagPose(k, type, t) {
+  if (type === 'face') {
+    const w = Math.sin(t * 22) * 0.25; k.armL.rotation.set(0, 0, -2.3 + w); k.armR.rotation.set(0, 0, 2.3 - w);
+    k.head.rotation.y = 0; k.head.rotation.z = Math.sin(t * 9) * 0.45; k.eL.scale.setScalar(0.05); k.eR.scale.setScalar(0.016); k.mouth.scale.set(0.16, 0.09, 0.02);
+    k.g.position.y = Math.abs(Math.sin(t * 9)) * 0.12;
+  } else if (type === 'dance') {
+    const s = Math.sin(t * 10); k.hip.rotation.z = s * 0.4; k.armL.rotation.set(0, 0, -1.6 - s * 1.1); k.armR.rotation.set(0, 0, 1.6 - s * 1.1);
+    k.legL.rotation.z = -0.3; k.legR.rotation.z = 0.3; k.head.rotation.y = 0; k.head.rotation.z = -s * 0.3; k.mouth.scale.set(0.12, 0.06, 0.02);
+    k.g.position.y = Math.abs(s) * 0.18;
+  } else {
+    const p = t / oni.watchLen; k.head.rotation.y = 0;
+    if (p < 0.6) { k.head.rotation.x = -0.6 * p / 0.6; k.hip.rotation.x = -0.25 * p / 0.6; k.mouth.scale.set(0.06, 0.07, 0.02); }
+    else {
+      if (!oni.sneezed) { oni.sneezed = true; setBubble('はっくしょん！', true); sfx.sneeze(); oni.jump = 1; shake = 0.25; }
+      k.head.rotation.x = 0.7; k.hip.rotation.x = 0.55; k.armL.rotation.z = -1.0; k.armR.rotation.z = 1.0; k.eL.scale.setScalar(0.012); k.eR.scale.setScalar(0.012); k.mouth.scale.set(0.13, 0.1, 0.02);
+    }
+  }
+}
+function updateFriends(dt) {
+  for (const fr of friends) {
+    const k = fr.kid;
+    if (fr.on) {
+      if (S.state !== 'play' || fr.down) continue;
+      if (fr.sneezeT > 0 && oni.st === 'watch') { fr.sneezeT -= dt; if (fr.sneezeT <= 0) {
+        resetPose(k); k.hip.rotation.x = 0.6; k.head.rotation.x = 0.5; k.armL.rotation.z = -1.0; k.armR.rotation.z = 1.0; k.eL.scale.setScalar(0.012); k.eR.scale.setScalar(0.012); k.mouth.scale.set(0.12, 0.1, 0.02);
+        fr.on = false; fr.out = 0; fr.posed = false; sub(`${fr.f.name}「へっくしょん！」…うごいた！`, 1.7); sfx.sneeze(); sfx.friend(); continue; } }
+      const canRun = (oni.st === 'chant' && oni.i < fr.stopAt) || (oni.st === 'gap') || (oni.st === 'turn' && fr.stopAt === 99);
+      if (canRun && oni.st !== 'gap' && oni.st !== 'turn' && fr.delay > 0) { fr.delay -= dt; }
+      else if (canRun && oni.st === 'gap' && fr.delay > 0) { fr.delay -= dt; }
+      const go = canRun && fr.delay <= 0 && fr.z > C.friendTouch;
+      fr.v = go ? Math.min(fr.sp, fr.v + 6 * dt) : Math.max(0, fr.v - 12 * dt);
+      fr.z -= fr.v * dt; fr.ph += fr.v * dt * 3.2;
+      if (fr.v > 0.05) runPose(k, fr.ph, Math.min(1, fr.v / 2) * 0.8, 0.15); else if (oni.st !== 'watch') runPose(k, fr.ph, 0, 0);
+      if (fr.tripAt >= 0 && oni.st === 'chant' && oni.i >= fr.tripAt && fr.v > 0.8 && fr.z > 3) {
+        fr.tripAt = -1; fr.down = true; fr.v = 0; resetPose(k); k.hip.rotation.x = 1.45; k.hip.position.y = 0.2; k.armL.rotation.x = -2.9; k.armR.rotation.x = -2.9; shock(k);
+        sfx.trip(); sub(`${fr.f.name}が ころんだ！（ほんとに）`, 1.5);
+      }
+      // 鬼に近づくほど、まん中へ寄っていく（最後は鬼にタッチしに行く）
+      fr.z = Math.max(C.friendTouch, fr.z); fr.x = fr.f.x * (0.15 + 0.85 * clamp((fr.z - 1) / 6, 0, 1));
+      k.g.position.z = fr.z; k.g.position.x = fr.x;
+      if (!S.warned && fr.z < C.friendWarn) { S.warned = true; sub(`${fr.f.name}が もうすぐタッチ！`, 1.3); sfx.friend(); }
+      if (fr.z <= C.friendTouch && (oni.st === 'chant' || oni.st === 'back' || oni.st === 'gap')) { stolen(fr); return; }
+    } else if (fr.out !== undefined && S.state === 'play') {
+      // つかまった子は、ポーズのまま少し固まってから、はしっこへ歩いていく
+      fr.out += dt;
+      if (fr.out > 1.6) {
+        const tx = Math.sign(fr.x) * 7.6; if (Math.abs(fr.x - tx) > 0.1) { fr.x += Math.sign(tx - fr.x) * 1.6 * dt; fr.ph += dt * 6; resetPose(k); runPose(k, fr.ph, 0.45, 0.28); k.head.rotation.x = 0.4; k.g.rotation.y = Math.sign(tx) * Math.PI / 2; }
+        else { resetPose(k); k.head.rotation.x = 0.35; k.g.rotation.y = -Math.sign(tx) * Math.PI / 2; }
+        k.g.position.x = fr.x;
+      }
+    }
+  }
+}
+
+// ---------- 公園のじゃま者（犬・ハト・ボール・蚊・焼きいも屋） ----------
+const park = (function () {
+  const grp = () => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; };
+  const dog = grp(); box(dog, 0xb5793c, 0, 0.4, 0, 0.26, 0.26, 0.62); box(dog, 0xb5793c, 0, 0.6, 0.38, 0.25, 0.23, 0.25); box(dog, 0xf2e3c6, 0, 0.55, 0.52, 0.13, 0.1, 0.08);
+  box(dog, 0x222222, 0, 0.6, 0.57, 0.05, 0.04, 0.03, true); box(dog, 0x6b4a2a, -0.11, 0.74, 0.34, 0.07, 0.14, 0.07); box(dog, 0x6b4a2a, 0.11, 0.74, 0.34, 0.07, 0.14, 0.07);
+  const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.31); dog.add(tail); box(tail, 0xb5793c, 0, 0.12, 0, 0.06, 0.24, 0.06);
+  const dlegs = [[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]].map(([x, z]) => { const p = new THREE.Group(); p.position.set(x, 0.28, z); dog.add(p); box(p, 0x9a6431, 0, -0.14, 0, 0.08, 0.28, 0.08); return p; });
+  const dsh = add(dog, G.disc, shadowMat, 0, 0.02, 0, 0.3, 0.42, 1); dsh.rotation.x = -Math.PI / 2;
+  const bird = grp(); sph(bird, 0x8a93a6, 0, 0.09, 0, 1).scale.set(0.08, 0.075, 0.11); sph(bird, 0x6f7890, 0, 0.19, 0.08, 0.05); box(bird, 0xe8a23a, 0, 0.18, 0.14, 0.02, 0.02, 0.05);
+  sph(bird, 0x111111, 0.035, 0.2, 0.11, 0.012, true); sph(bird, 0x111111, -0.035, 0.2, 0.11, 0.012, true);
+  const wings = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.07, 0.12, 0); bird.add(p); box(p, 0x6f7890, s * 0.09, 0, 0, 0.18, 0.02, 0.12); return p; }); bird.scale.setScalar(1.5);
+  const ball = grp(); const bm = sph(ball, 0xffffff, 0, 0, 0, 0.17); for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) sph(ball, 0x222222, x * 0.13, y * 0.13, z * 0.13, 0.065);
+  const moz = grp(); sph(moz, 0x111111, 0, 0, 0, 0.012, true); box(moz, 0xdddddd, 0, 0.01, 0, 0.05, 0.003, 0.015, true);
+  const truck = grp(); box(truck, 0xf4f1e6, -0.3, 1.0, 0, 2.2, 1.2, 1.3); box(truck, 0x5aa0d0, 1.3, 0.8, 0, 1.0, 0.9, 1.3); box(truck, 0xbfe3ff, 1.55, 1.0, 0, 0.5, 0.4, 1.32, true);
+  box(truck, 0xd9534f, -0.3, 1.75, 0, 1.6, 0.3, 0.2); box(truck, 0xff5a3a, -1.5, 1.5, 0.5, 0.2, 0.4, 0.2, true);
+  for (const x of [-0.9, 1.2]) { const w = cyl(truck, 0x222222, x, 0.3, 0.6, 0.3, 0.2); w.rotation.x = Math.PI / 2; }
+  const all = [dog, bird, ball, moz, truck];
+  const P = { cur: null, wait: 5, last: '' };
+  const say = (t) => { if (subTimer <= 0) sub(t, 1.7); };
+  const flap = (a) => { wings[0].rotation.z = a; wings[1].rotation.z = -a; };
+  const RUN = {
+    dog(e, dt) {
+      if (!e.on) { e.on = true; e.dir = pick([-1, 1]); e.x = -14 * e.dir; e.z = clamp(me.dist * 0.5, 3, 13); dog.rotation.y = e.dir * Math.PI / 2; sfx.bark(); }
+      e.x += e.dir * 7.5 * dt; if (!e.b2 && e.t > 1.1) { e.b2 = true; sfx.bark(); }
+      const s = Math.sin(e.t * 16); dlegs.forEach((l, i) => (l.rotation.x = (i < 2 ? s : -s) * 0.8)); tail.rotation.z = Math.sin(e.t * 25) * 0.6;
+      dog.position.set(e.x, Math.abs(s) * 0.12, e.z); return Math.abs(e.x) > 14.5;
+    },
+    ball(e, dt) {
+      if (!e.on) { e.on = true; e.dir = pick([-1, 1]); e.x = -13.5 * e.dir; e.z = clamp(me.dist * 0.6, 3, 14); }
+      e.x += e.dir * 4.5 * dt; ball.position.set(e.x, 0.17 + Math.abs(Math.sin(e.t * 5)) * 0.25 * Math.max(0, 1 - e.t / 3), e.z); ball.rotation.z -= e.dir * 4.5 / 0.17 * dt;
+      return Math.abs(e.x) > 14;
+    },
+    bird(e, dt) {
+      if (!e.on) { e.on = true; e.fr = friends.filter((f) => f.on && !f.down && f.z < me.dist - 1.5 && f.z > 3).sort((a, b) => b.z - a.z)[0] || null; e.gx = 0.7; e.gz = me.dist - 2.6; sfx.coo(); }
+      const fr = e.fr, tx = fr ? fr.kid.g.position.x : e.gx, ty = fr ? 1.41 : 0, tz = fr ? fr.z : e.gz;
+      if (e.t > 1 && !e.leave && (e.t > 5 || (fr ? !fr.on || fr.down : me.v > 1.5))) { e.leave = e.t; sfx.coo(); }
+      const a = e.leave ? clamp(1 - (e.t - e.leave) / 1.1, 0, 1) : clamp(e.t / 1.1, 0, 1), k = a * a * (3 - 2 * a);
+      bird.position.set(tx + (1 - k) * 5, ty + (1 - k) * 4.5, tz - (1 - k) * 4); bird.rotation.y = e.leave ? -1.2 : a < 1 ? -1.9 : Math.sin(e.t * 1.3) * 0.8;
+      flap(a < 1 ? Math.sin(e.t * 32) * 0.9 : 0.15); bird.rotation.x = a >= 1 && Math.sin(e.t * 6) > 0.6 ? 0.5 : 0;
+      return !!e.leave && a <= 0;
+    },
+    moz(e, dt) {
+      if (!e.on) { e.on = true; e.s = 0; }
+      e.s -= dt; if (e.s <= 0) { e.s = 0.95; sfx.moz(); }
+      moz.position.set(camera.position.x + Math.sin(e.t * 5.3) * 0.22, camera.position.y + 0.02 + Math.sin(e.t * 7.1) * 0.09, camera.position.z - 0.55 + Math.cos(e.t * 3.7) * 0.12);
+      return e.t > 4.2;
+    },
+    imo(e, dt) {
+      if (!e.on) { e.on = true; sfx.imo(); }
+      truck.position.set(-19 + e.t * 3.6, 0, -11); return e.t > 10.5;
+    },
+  };
+  const OBJ = { dog, bird, ball, moz, imo: truck };
+  P.reset = () => { P.cur = null; P.wait = rnd(C.eventGap[0], C.eventGap[1]) * 0.6; all.forEach((o) => (o.visible = false)); };
+  P.start = (type) => { const ev = EVENTS.find((x) => x.type === type); P.cur = { type, t: 0 }; P.last = type; RUN[type](P.cur, 0); OBJ[type].visible = true; say(type === 'bird' && P.cur.fr ? `${P.cur.fr.f.name}の頭に ハトが…` : ev.text); };
+  P.update = (dt) => {
+    if (!P.cur) { P.wait -= dt; if (P.wait <= 0 && S.level >= C.eventFrom) P.start(pick(EVENTS.filter((x) => x.type !== P.last)).type); return; }
+    const e = P.cur; e.t += dt; if (RUN[e.type](e, dt)) { OBJ[e.type].visible = false; P.cur = null; P.wait = rnd(C.eventGap[0], C.eventGap[1]); }
+  };
+  return P;
+})();
+
+// ---------- 1コマ進める ----------
+const v3 = new THREE.Vector3();
+function update(dtReal) {
+  tG += dtReal; let dt = dtReal;
+  if (freeze > 0) { freeze -= dtReal; dt = 0; }
+
+  if (S.state === 'play') {
+    S.t += dt; S.time -= dt;
+    // 走る・止まる（急には止まれない）
+    const before = me.v;
+    if (input.hold) me.v = Math.min(C.vmax, me.v + C.accel * dt); else me.v = Math.max(0, me.v - C.decel * dt);
+    if (before > C.still && me.v <= C.still && !input.hold) sfx.stop();
+    me.dist -= me.v * dt; S.run += me.v * dt; me.ph += me.v * dt * 2.6;
+    if (Math.floor(me.ph / Math.PI) !== Math.floor((me.ph - me.v * dt * 2.6) / Math.PI) && me.v > 0.5) sfx.step(me.v);
+    if (!input.hold && me.v > 1.2 && dt > 0 && Math.random() < 0.5) sfx.skid(me.v);
+    if (me.dist <= C.touchDist) {
+      me.dist = C.touchDist;
+      if (oni.st === 'chant' || oni.st === 'back' || oni.st === 'gap') touch();
+    }
+    if (S.state === 'play') updateOni(dt);
+    updateFriends(dt);
+    if (S.state === 'play') park.update(dt);
+    if (S.state === 'play' && S.time <= 0) { S.time = 0; sunset(); }
+    if (oni.st === 'watch' && S.state === 'play') { beatT -= dt; if (beatT <= 0) { beatT = 0.62; sfx.heart(); } }
+  } else if (S.state === 'clear') {
+    S.cT += dtReal; me.v = Math.max(0, me.v - C.decel * dt);
+    if (S.cT > 0.85 && !S.fading) { S.fading = true; $('fade').style.opacity = 1; }
+    if (S.cT > 1.12) { S.fading = false; S.level++; S.state = 'play'; newRound(false); $('fade').style.opacity = 0; sfx.go(); }
+  } else if (S.state === 'caught') {
+    S.cT += dtReal; me.v = 0; if (S.cT > 1.0) photo();
+  } else if (S.state === 'sunset') {
+    S.cT += dtReal; me.v = Math.max(0, me.v - C.decel * dt); if (S.cT > 1.9) photo();
+  }
+
+  // 鬼の見た目
+  if (oniKid) {
+    const tw = oni.twitch > 0 ? Math.sin((1 - oni.twitch / 0.32) * Math.PI) * 0.55 : 0;
+    oniKid.g.rotation.y = oni.rot - tw;
+    if (oni.jump > 0) { oni.jump = Math.max(0, oni.jump - dtReal * 2.2); oniKid.g.position.y = Math.sin((1 - oni.jump) * Math.PI) * 0.5; } else oniKid.g.position.y = 0;
+    if (S.state === 'play' || S.state === 'title') {
+      // 木に向かって目をかくす ⇔ ふり向いたら腕を下ろす
+      const cover = clamp(oni.rot / Math.PI, 0, 1);
+      oniKid.armL.rotation.x = -2.5 * cover; oniKid.armR.rotation.x = -2.5 * cover; oniKid.hip.rotation.x = 0.18 * cover;
+      oniKid.head.rotation.y = oni.st === 'watch' ? Math.sin(tG * 2.2) * 0.35 : 0;
+      oniKid.mouth.scale.set(oni.st === 'watch' ? 0.1 : 0.07, 0.02, 0.02);
+      if (oni.st === 'watch' && oni.gag && S.state === 'play') gagPose(oniKid, oni.gag.type, oni.gagT += dtReal);
+    }
+  }
+
+  // 空と時計
+  const f = S.state === 'title' ? 0 : clamp(1 - (S.time || 0) / C.dayLen, 0, 1); setSky(f);
+
+  // カメラ
+  if (S.state !== 'result') {
+    const sp = me.v / C.vmax, braking = !input.hold && me.v > 0.4 ? Math.min(1, me.v / 4) : 0;
+    const bob = Math.abs(Math.sin(me.ph)) * 0.07 * sp, sway = Math.sin(me.ph) * 0.03 * sp;
+    camera.position.set(sway, 1.18 + bob - braking * 0.05, me.dist);
+    if (shake > 0) { camera.position.x += rnd(-1, 1) * shake * 0.06; camera.position.y += rnd(-1, 1) * shake * 0.06; shake = Math.max(0, shake - dtReal * 2.4); }
+    camera.lookAt(0, 0.95 + clamp((6 - me.dist) / 6, 0, 1) * 0.45 + braking * 0.25 - sp * 0.05, 0); camera.rotation.z += Math.sin(me.ph) * 0.012 * sp;
+    if (S.state === 'play' || S.state === 'clear' || S.state === 'title') fovT = 50 + sp * 12;
+    if (S.state === 'sunset') fovT = 62;
+    camera.fov += (fovFix(fovT) - camera.fov) * Math.min(1, dtReal * (S.state === 'caught' ? 9 : 7)); camera.updateProjectionMatrix();
+    // 腕ふり。ブレーキ中は両手を前に出す
+    for (const h of hands) {
+      const s = h.userData.s, sw = Math.sin(me.ph + (s > 0 ? Math.PI : 0)) * sp;
+      h.position.set(s * 0.3, -0.36 + sw * 0.05 + braking * 0.12 - (1 - Math.min(1, sp * 3 + braking)) * 0.25, -0.75 - sw * 0.1 - braking * 0.08);
+      h.rotation.set(-0.5 + sw * 0.5 + braking * 0.6, 0, -s * braking * 0.5);
+      h.visible = S.state === 'play' || S.state === 'clear';
+    }
+  } else {
+    S.resA += dtReal * 0.05;
+    if (S.catchKey === 'sunset') { camera.position.set(4.5 + Math.sin(S.resA) * 0.5, 2.0, me.dist + 5.5); camera.lookAt(-0.5, 0.9 - S.low * 1.6, me.dist - 4); }
+    else { camera.position.set(1.75 + Math.sin(S.resA) * 0.3, 0.95, me.dist + 2.3); camera.lookAt(-0.35, 0.95 - S.low * 0.75, me.dist - 2.2); }
+    camera.fov = fovFix(52); camera.updateProjectionMatrix();
+  }
+  if (flashA > 0) flashA = Math.max(0, flashA - dtReal * 3); $('flash').style.opacity = flashA;
+  if (subTimer > 0) { subTimer -= dtReal; if (subTimer <= 0) $('sub').style.opacity = 0; }
+
+  if (S.state === 'play' || S.state === 'clear') {
+    const m = 17 * 60 - Math.ceil(S.time); $('ctime').textContent = Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+    $('clock').classList.toggle('late', S.time < 12);
+    $('gbar').firstChild.style.width = (me.v / C.vmax * 100) + '%';
+    $('gbar').firstChild.style.background = me.v <= C.still ? '#5fd38a' : me.v > 4.2 ? '#ff6a55' : '#ffcf33';
+    $('glabel').textContent = me.v <= C.still ? (oni.st === 'watch' ? 'うごくな…' : '') : !input.hold ? 'ブレーキ！' : me.v > 4.2 ? '全力！' : '';
+    $('far').textContent = `鬼まで あと ${Math.max(0, me.dist - C.touchDist).toFixed(1)}m`;
+  }
+  audioTick(dtReal);
+}
+
+// つかまった瞬間（または5時）を、外から見た「写真」にする
+function photo() {
+  const key = S.catchKey = S.state === 'sunset' ? 'sunset' : S.catchKey;
+  S.state = 'result'; S.resT = performance.now(); S.resA = 0;
+  S.low = innerWidth > innerHeight ? 1 : 0.55;   // 下の結果カードに隠れないよう、写す位置を上げる
+  if (key === 'sunset') $('ctime').textContent = '17:00';
+  hands.forEach((h) => (h.visible = false));
+  meKid.g.visible = true; meKid.g.position.set(0, 0, me.dist);
+  if (key === 'sunset') { meKid.g.rotation.y = 0.5; POSES.wave(meKid); for (const fr of friends) { fr.kid.g.rotation.y = rnd(-0.6, 0.6); POSES.wave(fr.kid); } resetPose(oniKid); oniKid.g.rotation.y = 0; oni.rot = 0; POSES.wave(oniKid); }
+  else { meKid.g.rotation.y = Math.PI; POSES[key](meKid); }
+  flashA = 1; sfx.shutter();
+  const c = key === 'sunset' ? SUNSET : CATCHES[key];
+  $('rTitle').textContent = c.title; $('rLine').textContent = key !== 'sunset' && S.endTxt ? `「だるまさんが ${S.endTxt}！」に やられた` : pick(c.lines);
+  $('rN').textContent = S.touches + '人'; $('rClock').textContent = $('ctime').textContent; $('rRun').textContent = Math.round(S.run) + 'm';
+  $('rRank').textContent = '称号：' + RANKS.find((r) => S.touches >= r[0])[1];
+  if (S.touches > best) { best = S.touches; store.set('daruma-best', best); $('rBest').textContent = '自己ベスト更新！'; sfx.best(); }
+  else $('rBest').textContent = '自己ベスト ' + best + '人';
+  $('hud').style.display = 'none'; $('result').style.display = 'flex'; $('frame').style.display = 'block';
+}
+
+// ---------- 操作（長押しだけ） ----------
+function press() { if (S.state === 'title') start(); else if (S.state === 'result' && performance.now() - S.resT > 450) start(); }
+function down(e) { if (e.target.tagName === 'BUTTON' || inCard(e)) return; if (e.cancelable) e.preventDefault(); if (S.state !== 'play') { press(); return; } input.hold = true; }
+function upEv() { input.hold = false; }
+addEventListener('mousedown', down); addEventListener('mouseup', upEv);
+// 画面を閉じた・別のアプリに移った時は、音を止める（風の音が鳴りっぱなしにならないように）
+document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
+addEventListener('pagehide', () => { if (AC) AC.suspend(); });
+addEventListener('touchstart', down, { passive: false }); addEventListener('touchend', (e) => { if (AC && AC.state !== 'running') AC.resume(); if (e.touches.length === 0) upEv(); }); addEventListener('touchcancel', upEv);
+addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (e.repeat) return; if (S.state !== 'play') press(); else input.hold = true; } });
+addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') input.hold = false; });
+addEventListener('touchmove', (e) => { if (e.cancelable && !inCard(e)) e.preventDefault(); }, { passive: false });   // 下に引っぱって再読み込み、を防ぐ
+addEventListener('blur', upEv); addEventListener('contextmenu', (e) => e.preventDefault());
+$('again').onclick = () => start();
+$('share').onclick = () => {
+  const c = S.catchKey === 'sunset' ? SUNSET : CATCHES[S.catchKey];
+  const text = `だるまさんがころんだ：5時までに ${S.touches}人タッチ。\n最後は「${c.title}」\n#だるまさんがころんだ5時まで`;
+  open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(SHARE_URL), '_blank');
+};
+
+// ---------- 音（すべてその場で合成。素材ファイルなし） ----------
+let AC = null, master = null, noiseBuf = null, muted = store.get('daruma-mute') === '1';
+function audioInit() {
+  if (AC) { if (AC.state !== 'running') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
+  const len = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, len, AC.sampleRate); const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+}
+function tone(f, dur, type, vol, slide, when) {
+  if (!AC) return; const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, freq, vol, type, slide) {
+  if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq, t); if (slide) f.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+// かけ声は、わらべうたっぽい上がり下がりの音で
+const CH = [440, 440, 494, 440, 440, 392, 440, 494, 494, 587];
+const sfx = {
+  go() { tone(523, 0.1, 'triangle', 0.2); tone(784, 0.16, 'triangle', 0.2, 0, 0.09); },
+  chant(i) { tone(CH[i], i === 9 ? 0.2 : 0.11, 'square', i === 9 ? 0.16 : 0.1); tone(CH[i] / 2, 0.09, 'triangle', 0.12); },
+  turn() { noise(0.16, 1200, 0.5, 'bandpass', 4000); },
+  twitch() { noise(0.07, 2500, 0.2, 'bandpass'); },
+  step(v) { noise(0.05, 500 + v * 60, 0.22 + v * 0.02, 'lowpass'); },
+  skid(v) { noise(0.06, 2600, 0.05 + v * 0.02, 'highpass'); },
+  stop() { tone(1200, 0.05, 'triangle', 0.1); },
+  heart() { tone(62, 0.14, 'sine', 0.55, 40); tone(55, 0.14, 'sine', 0.4, 38, 0.17); },
+  caught() { tone(220, 0.45, 'sawtooth', 0.22, 70); noise(0.25, 900, 0.5, 'lowpass'); },
+  stolen() { tone(523, 0.14, 'triangle', 0.2); tone(392, 0.24, 'triangle', 0.2, 0, 0.13); },
+  fart() { tone(120, 0.38, 'sawtooth', 0.2, 55); noise(0.3, 320, 0.35, 'lowpass'); },
+  gag() { tone(300, 0.2, 'sine', 0.16, 640); },
+  sneeze() { noise(0.26, 3200, 0.5, 'bandpass', 700); tone(720, 0.12, 'square', 0.07, 300); },
+  trip() { tone(320, 0.22, 'triangle', 0.2, 90); noise(0.12, 420, 0.45, 'lowpass'); },
+  bark() { tone(540, 0.09, 'square', 0.1, 300); tone(500, 0.1, 'square', 0.1, 280, 0.15); },
+  coo() { tone(420, 0.13, 'sine', 0.13, 520); tone(390, 0.22, 'sine', 0.13, 330, 0.15); },
+  moz() { tone(650, 0.9, 'sawtooth', 0.022, 600); },
+  imo() { [392, 440, 392, 330, 294, 330, 392].forEach((f, i) => tone(f, 0.55, 'triangle', 0.09, 0, i * 0.5)); },
+  friend() { tone(330, 0.18, 'square', 0.08, 220); },
+  touch() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.24, 0, i * 0.06)); noise(0.1, 3000, 0.3, 'highpass'); },
+  shutter() { noise(0.05, 5000, 0.5, 'highpass'); noise(0.07, 2500, 0.4, 'bandpass'); },
+  chime() { [659, 523, 587, 392, 392, 587, 659, 523].forEach((f, i) => { tone(f, 0.9, 'sine', 0.22, 0, i * 0.42 + (i > 3 ? 0.3 : 0)); tone(f * 2, 0.5, 'sine', 0.06, 0, i * 0.42 + (i > 3 ? 0.3 : 0)); }); },
+  best() { [659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, 'triangle', 0.2, 0, 0.35 + i * 0.09)); },
+};
+function audioTick() {}
+function setMute() { $('mute').textContent = muted ? '音 OFF' : '音 ON'; if (master) master.gain.value = muted ? 0 : 0.5; }
+$('mute').onclick = (e) => { e.stopPropagation(); muted = !muted; store.set('daruma-mute', muted ? '1' : '0'); audioInit(); setMute(); };
+setMute();
+
+// ---------- はじまり（タイトルの後ろで、鬼がかけ声の練習をしている） ----------
+Object.assign(S, { level: 0, touches: 0, time: C.dayLen, run: 0 });
+newOni(); for (const fr of friends) { fr.on = false; fr.x = fr.f.x; fr.z = C.startDist - rnd(1.5, 4.5); fr.kid.g.position.set(fr.x, 0, fr.z); fr.kid.g.rotation.y = Math.PI; }
+me.dist = C.startDist + 3.5; hands.forEach((h) => (h.visible = false)); $('who').textContent = '';
+let lastT = performance.now();
+function loop(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; update(dt); renderer.render(scene, camera); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+// 確認用（遊びには関係しない）
+window.DBG = { S, me, oni, input, update, start, friends, park, render: () => renderer.render(scene, camera) };
+</script>
+</body>
+</html>
