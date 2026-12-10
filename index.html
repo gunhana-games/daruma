@@ -72,6 +72,11 @@
   .btns button { flex: 1; font-family: inherit; font-size: 18px; font-weight: 900; border: 0; border-radius: 14px; padding: 13px 4px; cursor: pointer; }
   #again { background: #ffcf33; color: #2b2238; box-shadow: 0 4px 0 #c99a00; }
   #share { background: #2b2238; color: #fff; box-shadow: 0 4px 0 #000; flex: .7; }
+  /* ほかのゲーム（入口サイト）と作者のXへの小さなリンク */
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  #title .links { margin-top: 30px; }
+  .more-games { font-size: 13px; font-weight: 700; color: #2b2238; text-decoration: none; padding: 8px 16px; border: 2px solid #ffcf33; border-radius: 999px; background: #fff; text-shadow: none; }
+  .author-x { font-size: 13px; font-weight: 700; color: #6a6078; text-decoration: none; padding: 8px 16px; border: 1px solid #ddd6e6; border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -93,6 +98,7 @@
   <p>走るほど <span class="red">急には止まれない</span></p>
   <p>5時のチャイムまでに 何人タッチできる？</p>
   <div class="go">クリック / タップ ではじめる</div>
+  <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
 </div>
 <div id="result" class="panel">
   <div id="card">
@@ -102,6 +108,10 @@
     <div id="rRank"></div>
     <div id="rBest"></div>
     <div class="btns"><button id="again">もう一回</button><button id="share">X でシェア</button></div>
+    <div class="links">
+      <a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
+      <a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
+    </div>
   </div>
 </div>
 <button id="mute">音 ON</button>
@@ -119,6 +129,8 @@ const C = CFG;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 // 結果カードの上をさわっても、やり直しにならないようにする
 const inCard = (e) => !!(e.target && e.target.closest && e.target.closest('#card'));
+// 小さなリンク（ほかのゲーム・作者のX）を押しても、ゲームが始まらないようにする
+const inLink = (e) => !!(e.target && e.target.closest && e.target.closest('.links'));
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -599,14 +611,14 @@ function photo() {
 
 // ---------- 操作（長押しだけ） ----------
 function press() { if (S.state === 'title') start(); else if (S.state === 'result' && performance.now() - S.resT > 450) start(); }
-function down(e) { if (e.target.tagName === 'BUTTON' || inCard(e)) return; if (e.cancelable) e.preventDefault(); if (S.state !== 'play') { press(); return; } input.hold = true; }
+function down(e) { if (e.target.tagName === 'BUTTON' || inCard(e) || inLink(e)) return; if (e.cancelable) e.preventDefault(); if (S.state !== 'play') { press(); return; } input.hold = true; }
 function upEv() { input.hold = false; }
 addEventListener('mousedown', down); addEventListener('mouseup', upEv);
 // 画面を閉じた・別のアプリに移った時は、音を止める（風の音が鳴りっぱなしにならないように）
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
 addEventListener('pagehide', () => { if (AC) AC.suspend(); });
 addEventListener('touchstart', down, { passive: false }); addEventListener('touchend', (e) => { if (AC && AC.state !== 'running') AC.resume(); if (e.touches.length === 0) upEv(); }); addEventListener('touchcancel', upEv);
-addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (e.repeat) return; if (S.state !== 'play') press(); else input.hold = true; } });
+addEventListener('keydown', (e) => { if (inLink(e)) return; if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (e.repeat) return; if (S.state !== 'play') press(); else input.hold = true; } });
 addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') input.hold = false; });
 addEventListener('touchmove', (e) => { if (e.cancelable && !inCard(e)) e.preventDefault(); }, { passive: false });   // 下に引っぱって再読み込み、を防ぐ
 addEventListener('blur', upEv); addEventListener('contextmenu', (e) => e.preventDefault());
