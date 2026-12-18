@@ -77,6 +77,8 @@
   #title .links { margin-top: 30px; }
   .more-games { font-size: 13px; font-weight: 700; color: #2b2238; text-decoration: none; padding: 8px 16px; border: 2px solid #ffcf33; border-radius: 999px; background: #fff; text-shadow: none; }
   .author-x { font-size: 13px; font-weight: 700; color: #6a6078; text-decoration: none; padding: 8px 16px; border: 1px solid #ddd6e6; border-radius: 999px; }
+  /* 応援欄が増えた分、画面に収まらないときはスクロールできるように */
+  #result { overflow-y: auto; justify-content: safe flex-end; }
 </style>
 </head>
 <body>
@@ -112,6 +114,7 @@
       <a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
       <a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
     </div>
+    <div data-gh-support></div>
   </div>
 </div>
 <button id="mute">音 ON</button>
@@ -755,5 +758,6 @@ window.DBG = { S, me, oni, input, update, start, friends, park, render: () => re
 })();
 </script>
 <!-- アクセス解析ここまで -->
+<script src="https://gunhana.com/gunhana-support.js" defer></script>
 </body>
 </html>
